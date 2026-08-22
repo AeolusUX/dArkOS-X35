@@ -1,6 +1,6 @@
 # dArkOS RK2023 → PowKiddy X35H / X35S
 
-Mod the official **RK2023** latest image into a version that can boot on the **PowKiddy X35H / X35S**, with automatic building, GitHub Release publishing, and Baidu Netdisk uploading through GitHub Actions.
+Mod the official **RK2023** latest image into a version that can boot on the **PowKiddy X35H / X35S**, with automatic building, GitHub Release publishing through GitHub Actions.
 
 ## Modifications
 
@@ -40,30 +40,6 @@ Templates are located in `overlay/rootfs/`. During the build, they are copied in
 > **Note:** Upstream writes the RK2023/RGB30 "speaker" as `Playback Path=HP`. On the X35, HP disables `spk-ctl`, resulting in no speaker audio. **SPK must be used instead.**
 
 The X35H and X35S have identical hardware and differ only in screen orientation, so two separate images are produced.
-
-## Directory Structure
-
-.
-├── config.env                 # Upstream version, output naming, variant configuration
-├── flash-uboot.sh             # U-Boot flashing (shared by local/CI)
-├── Image                      # Custom kernel
-├── RK3566-Specific_uboot.bin  # Custom U-Boot
-├── rk3566-powkiddy-x35h.dtb
-├── rk3566-powkiddy-x35s.dtb
-├── overlay/
-│   ├── extlinux/              # extlinux.conf templates
-│   │   ├── X35H.extlinux.conf
-│   │   └── X35S.extlinux.conf
-│   └── rootfs/                # rootfs file overlays (paths preserved)
-│       ├── etc/systemd/sleep.conf.d/s2idle.conf
-│       ├── home/ark/.config/.DEVICE
-│       ├── usr/local/bin/{spktoggle,Fix Audio,headphone-audio-switch}.sh
-│       └── opt/system/Advanced/{Fix Audio,Restore Default *}.sh
-└── scripts/
-    ├── download-base.sh       # Download and extract upstream RK2023 image
-    ├── mod-image.sh           # Mod a single variant (uboot + kernel + dtb)
-    ├── build-all.sh           # Build all variants and split into 7z volumes
-    └── upload-baidu.sh        # Upload to Baidu Netdisk
 
 ## Local Build
 
@@ -117,20 +93,10 @@ After downloading the artifact ZIP and extracting it, you will see the `.7z.001`
 
 If you want each split volume to be **listed individually** for download, create a **GitHub Release by pushing a tag** (each attachment must be < 2 GiB).
 
-### Repository Secrets (Baidu Netdisk)
-
-| Secret | Description |
-| --- | --- |
-| `BDUSS` | Baidu account BDUSS Cookie |
-| `STOKEN` | Baidu account STOKEN Cookie |
-
-After logging into [pan.baidu.com](https://pan.baidu.com), retrieve these from your browser cookies (**do not expose them**).
-
 ### Repository Variables (Optional)
 
 | Variable | Default Value | Description |
 | --- | --- | --- |
-| `BAIDU_REMOTE_DIR` | `/Apps/dArkOS-X35/` | Netdisk root directory (a date subdirectory is automatically created under it) |
 | `DARKOS_RELEASE` | `v06072026` | Upstream version referenced in the release notes |
 
 Actual upload path:
@@ -138,14 +104,6 @@ Actual upload path:
 `/Apps/dArkOS-X35/YYYY-MM-DD/`
 
 The date is based on `Asia/Shanghai`.
-
-An optional `BAIDU_DATE` variable can override the date folder. Locally, you can use:
-
-`BAIDU_DATE=2026-07-19`
-
-to specify the date.
-
-If `BDUSS` / `STOKEN` are not configured, the build and GitHub Release will still run; only the Baidu upload will be skipped.
 
 ## Updating Mod Resources
 
