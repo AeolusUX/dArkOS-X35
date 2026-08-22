@@ -1,6 +1,6 @@
 # dArkOS RK2023 → PowKiddy X35H / X35S
 
-Mod the official **RK2023** image of [dArkOS v06072026](https://github.com/christianhaitian/dArkOS/releases/tag/v06072026) into a version that can boot on the **PowKiddy X35H / X35S**, with automatic building, GitHub Release publishing, and Baidu Netdisk uploading through GitHub Actions.
+Mod the official **RK2023** latest image into a version that can boot on the **PowKiddy X35H / X35S**, with automatic building, GitHub Release publishing, and Baidu Netdisk uploading through GitHub Actions.
 
 ## Modifications
 
