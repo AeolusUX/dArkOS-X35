@@ -26,6 +26,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y p7zip-full curl gdisk dosfstools unzip btrfs-progs
 
+      - name: Make scripts executable
+        run: |
+          chmod +x scripts/*.sh
+
       - name: Build modded images
         run: sudo bash scripts/build-all.sh
 
@@ -34,7 +38,7 @@ jobs:
           cat > dist/RELEASE_NOTES.md <<'EOF'
           ## dArkOS RK2023 → PowKiddy X35H / X35S
 
-          Based on [dArkOS ${DARKOS_RELEASE}](https://github.com/christianhaitian/dArkOS/releases/tag/${DARKOS_RELEASE}) RK2023 image.
+          Based on [dArkOS ${DARKOS_RELEASE}](https://github.com/christianhaitian/dArkOS/releases/tag/${DARKOS_RELEASE}).
 
           ### Changes
           - Custom RK3566 U-Boot (`RK3566-Specific_uboot.bin`)
@@ -52,14 +56,17 @@ jobs:
           | X35H (horizontal) | `dArkOS_RK2023_X35H_*` |
           | X35S (vertical) | `dArkOS_RK2023_X35S_*` |
           EOF
+
           sed -i "s/\${DARKOS_RELEASE}/${{ vars.DARKOS_RELEASE || 'v06072026' }}/g" dist/RELEASE_NOTES.md
 
       - name: List build outputs
         run: |
           echo "=== dist/ contents ==="
           ls -lh dist/ || true
+
           echo "=== 7z split parts ==="
           ls -lh dist/*.7z.* 2>/dev/null || echo "(no .7z.* files found)"
+
           if ls dist/*.img >/dev/null 2>&1; then
             echo "::warning::Raw .img still present in dist/ — compress step may have been skipped"
             ls -lh dist/*.img
