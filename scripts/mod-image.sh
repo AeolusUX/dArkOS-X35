@@ -146,6 +146,31 @@ mount_rootfs() {
   esac
 }
 
+install_kernel_modules() {
+  local root_mnt="$1"
+  local archive="${REPO_ROOT}/${KERNEL_MODULES_ARCHIVE}"
+  local build_info="${REPO_ROOT}/${KERNEL_BUILD_INFO}"
+  local release
+
+  release="$(sed -n 's/^Kernel release: //p' "${build_info}" | tr -d '\r')"
+  [[ "${release}" =~ ^[A-Za-z0-9._+-]+$ ]] || {
+    echo "Error: invalid kernel release in ${build_info}" >&2
+    exit 1
+  }
+
+  # Install the modules built with Image, rather than relying on modules from
+  # the upstream RK2023 kernel. Existing releases remain available for rollback.
+  echo "[mod] installing matching kernel modules for ${release}"
+  tar -xzf "${archive}" --no-same-owner -C "${root_mnt}"
+  [[ -f "${root_mnt}/lib/modules/${release}/modules.dep" ]] || {
+    echo "Error: module archive does not contain ${release}/modules.dep" >&2
+    exit 1
+  }
+  depmod -b "${root_mnt}" "${release}"
+  mkdir -p "${root_mnt}/usr/share/darkos"
+  cp -f "${build_info}" "${root_mnt}/usr/share/darkos/kernel-build-info.txt"
+}
+
 apply_rootfs_overlay() {
   local root_mnt="$1"
   local overlay="${REPO_ROOT}/overlay/rootfs"
@@ -259,13 +284,18 @@ main() {
   local uboot_path="${REPO_ROOT}/${UBOOT_BIN}"
   local kernel_path="${REPO_ROOT}/${KERNEL_IMAGE}"
   local dtb_path="${REPO_ROOT}/${VARIANT_DTB}"
+  local modules_path="${REPO_ROOT}/${KERNEL_MODULES_ARCHIVE}"
+  local build_info_path="${REPO_ROOT}/${KERNEL_BUILD_INFO}"
 
-  for f in "${uboot_path}" "${kernel_path}" "${dtb_path}"; do
+  for f in "${uboot_path}" "${kernel_path}" "${dtb_path}" "${modules_path}" "${build_info_path}"; do
     [[ -f "${f}" ]] || {
       echo "Error: missing mod asset: ${f}" >&2
       exit 1
     }
   done
+
+  echo "[mod] verifying kernel asset checksums"
+  (cd "${REPO_ROOT}" && sha256sum -c kernel-assets.sha256)
 
   require_root
 
@@ -330,6 +360,7 @@ main() {
     rm -f "${boot_mnt}/${UPSTREAM_DTB}"
   fi
 
+  install_kernel_modules "${root_mnt}"
   apply_rootfs_overlay "${root_mnt}"
   verify_rootfs_overlay "${root_mnt}"
 

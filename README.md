@@ -2,12 +2,22 @@
 
 Mod the official **RK2023** latest image into a version that can boot on the **PowKiddy X35H / X35S**, with automatic building, GitHub Release publishing through GitHub Actions.
 
+The current base is [dArkOS v11172026](https://github.com/christianhaitian/dArkOS/releases/tag/v11172026),
+using `dArkOS_RK2023_trixie_11192026.img`. Kernel assets are built from
+[AeolusUX/kernel_5_10_226](https://github.com/AeolusUX/kernel_5_10_226).
+Keep `Image`, both device trees, `modules.tar.gz`, `kernel-build-info.txt`, and
+`kernel-assets.sha256` together when updating the kernel. The image builder verifies
+the asset checksums and installs matching modules
+into the root filesystem. Build artifacts are retained for one day; tagged
+GitHub Release assets are persistent.
+
 ## Modifications
 
 | Component | File | Description |
 | --- | --- | --- |
 | U-Boot | `RK3566-Specific_uboot.bin` | Written to sector 64 of the image (same as `flash-uboot.sh`) |
 | Kernel | `Image` | Replaces `/Image` in the boot partition |
+| Kernel modules | `modules.tar.gz` | Installs matching `/lib/modules/<release>` into the root filesystem |
 | DTB | `rk3566-powkiddy-x35h.dtb` / `rk3566-powkiddy-x35s.dtb` | Copied to the root of the boot partition |
 | extlinux | `overlay/extlinux/*.extlinux.conf` | Entire file replaced; three changes to `APPEND` compared with upstream (see below) |
 | rootfs | `overlay/rootfs/` | s2idle, device identification, audio, and emulator restore scripts (see below) |
@@ -43,15 +53,15 @@ The X35H and X35S have identical hardware and differ only in screen orientation,
 
 ## Local Build
 
-Dependencies: `p7zip-full`, `curl`, `sgdisk` (`gdisk` package), `dosfstools`, `btrfs-progs`.
+Dependencies: `p7zip-full`, `curl`, `sgdisk` (`gdisk` package), `dosfstools`, `btrfs-progs`, `kmod`.
 
-sudo apt-get install -y p7zip-full curl gdisk dosfstools btrfs-progs
+sudo apt-get install -y p7zip-full curl gdisk dosfstools btrfs-progs kmod
 sudo bash scripts/build-all.sh
 
 Output is placed in `dist/` (approximately 3 volumes per variant, each volume < 2 GiB so they can be uploaded to GitHub Releases):
 
-- `dArkOS_RK2023_X35H_trixie_06082026.img.7z.001` … `.002` …
-- `dArkOS_RK2023_X35S_trixie_06082026.img.7z.001` … `.002` …
+- `dArkOS_X35H_trixie_11192026.img.7z.001` … `.002` …
+- `dArkOS_X35S_trixie_11192026.img.7z.001` … `.002` …
 
 After compression, the raw `.img` is deleted. Only the `.7z.*` split volumes are published to GitHub Release / Baidu Netdisk.
 
@@ -93,11 +103,11 @@ After downloading the artifact ZIP and extracting it, you will see the `.7z.001`
 
 If you want each split volume to be **listed individually** for download, create a **GitHub Release by pushing a tag** (each attachment must be < 2 GiB).
 
-### Repository Variables (Optional)
+### Base Release Configuration
 
 | Variable | Default Value | Description |
 | --- | --- | --- |
-| `DARKOS_RELEASE` | `v06072026` | Upstream version referenced in the release notes |
+| `DARKOS_RELEASE` | `v11172026` | Set in `config.env`; used for downloads and release notes |
 
 Actual upload path:
 
@@ -107,7 +117,7 @@ The date is based on `Asia/Shanghai`.
 
 ## Updating Mod Resources
 
-1. Replace `Image`, `RK3566-Specific_uboot.bin`, or the DTB files in the repository root.
+1. Update `Image`, both DTB files, `modules.tar.gz`, and `kernel-build-info.txt` together from one kernel build, then regenerate `kernel-assets.sha256` for those files. Update `RK3566-Specific_uboot.bin` only when changing U-Boot.
 2. If the upstream dArkOS version changes, edit `DARKOS_RELEASE` and `BASE_IMAGE_BASENAME` in `config.env`.
 3. Create a new tag to trigger CI, or verify locally with:
 
