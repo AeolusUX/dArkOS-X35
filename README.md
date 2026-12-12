@@ -2,7 +2,7 @@
 
 Mod the official **RK2023** latest image into a version that can boot on the **PowKiddy X35H / X35S**, with automatic building, GitHub Release publishing through GitHub Actions.
 
-The current base is [dArkOS v11172026](https://github.com/christianhaitian/dArkOS/releases/tag/v11172026),
+The current base is dArkOS `v11172026`,
 using `dArkOS_RK2023_trixie_11192026.img`. Kernel assets are built from
 [AeolusUX/kernel_5_10_226](https://github.com/AeolusUX/kernel_5_10_226).
 Keep `Image`, both device trees, `modules.tar.gz`, `kernel-build-info.txt`, and
@@ -11,18 +11,7 @@ the asset checksums and installs matching modules
 into the root filesystem. Build artifacts are retained for one day; tagged
 GitHub Release assets are persistent.
 
-RTL8188EUS Wi-Fi support is included in new images by default: the image builder
-installs `8188eu.ko` and `rtlwifi/rtl8188eufw.bin`, including its licence notice.
-TL-WN725N revisions using USB ID `0bda:8179` do not need the manual Ports installer
-on a freshly built card. The firmware assets in `firmware/` are verified by
-`kernel-assets.sha256` alongside the kernel and modules. The **Check X35 kernel
-assets** workflow verifies installation for both variants with Debian's merged
-`/usr` layout, without downloading the full base image.
-
-## Credits
-
-- **kk (AveyondFly)** created the original PowKiddy X35H / X35S port and image builder. [Upstream darkos_x35](https://github.com/AveyondFly/darkos_x35)
-- **christianhaitian** maintains dArkOS and provides the RK2023 base image. [Upstream dArkOS](https://github.com/christianhaitian/dArkOS)
+Added support for USB Wi-Fi dongles.
 
 ## Modifications
 
@@ -31,7 +20,6 @@ assets** workflow verifies installation for both variants with Debian's merged
 | U-Boot | `RK3566-Specific_uboot.bin` | Written to sector 64 of the image (same as `flash-uboot.sh`) |
 | Kernel | `Image` | Replaces `/Image` in the boot partition |
 | Kernel modules | `modules.tar.gz` | Installs matching `/lib/modules/<release>` into the root filesystem |
-| Wi-Fi firmware | `firmware/rtlwifi/rtl8188eufw.bin` | Installs the RTL8188EUS firmware into `/lib/firmware/rtlwifi/` |
 | DTB | `rk3566-powkiddy-x35h.dtb` / `rk3566-powkiddy-x35s.dtb` | Copied to the root of the boot partition |
 | extlinux | `overlay/extlinux/*.extlinux.conf` | Entire file replaced; three changes to `APPEND` compared with upstream (see below) |
 | rootfs | `overlay/rootfs/` | s2idle, device identification, audio, and emulator restore scripts (see below) |
@@ -67,7 +55,7 @@ The X35H and X35S have identical hardware and differ only in screen orientation,
 
 ## Local Build
 
-Dependencies: `p7zip-full`, `curl`, `sgdisk` (`gdisk` package), `dosfstools`, `btrfs-progs`, `kmod`.
+Dependencies: `p7zip-full`, `curl`, `sgdisk` (`gdisk` package), `dosfstools`, `btrfs-progs`, `kmod`, and `dpkg-deb` (provided by `dpkg`).
 
 sudo apt-get install -y p7zip-full curl gdisk dosfstools btrfs-progs kmod
 sudo bash scripts/build-all.sh
@@ -131,7 +119,7 @@ The date is based on `Asia/Shanghai`.
 
 ## Updating Mod Resources
 
-1. Update `Image`, both DTB files, `modules.tar.gz`, and `kernel-build-info.txt` together from one kernel build, then regenerate `kernel-assets.sha256` for those files. Update `RK3566-Specific_uboot.bin` only when changing U-Boot.
+1. Update `Image`, both DTB files, `modules.tar.gz`, and `kernel-build-info.txt` together from one kernel build. Keep the firmware assets and provenance in sync, then regenerate `kernel-assets.sha256` for the kernel and firmware files. Update `RK3566-Specific_uboot.bin` only when changing U-Boot.
 2. If the upstream dArkOS version changes, edit `DARKOS_RELEASE` and `BASE_IMAGE_BASENAME` in `config.env`.
 3. Create a new tag to trigger CI, or verify locally with:
 
@@ -145,5 +133,6 @@ sudo bash scripts/build-all.sh
 
 ## License and Disclaimer
 
-- Copyright for upstream dArkOS belongs to https://github.com/christianhaitian/dArkOS.
+- **kk (AveyondFly)** created the original X35H / X35S port and image builder. [Upstream darkos_x35](https://github.com/AveyondFly/darkos_x35)
+- **christianhaitian** provides the RK2023 base image through dArkOS. [Upstream dArkOS](https://github.com/christianhaitian/dArkOS)
 - This repository only provides image modification scripts and automation workflows. **You assume all risk of bricking your device; back up your data first.**
