@@ -5,11 +5,6 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
-    inputs:
-      upload_baidu:
-        description: Upload artifacts to Baidu Netdisk
-        type: boolean
-        default: true
 
 permissions:
   contents: write
@@ -23,48 +18,70 @@ jobs:
     timeout-minutes: 180
 
     steps:
+      
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: false
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: false
+          docker-images: true
+          swap-storage: true
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y p7zip-full curl gdisk dosfstools unzip btrfs-progs
+          sudo apt-get install -y p7zip-full curl gdisk dosfstools unzip btrfs-progs kmod
+
+      - name: Fix script permissions
+        run: |
+          find . -type f -name "*.sh" -exec chmod +x {} +
 
       - name: Build modded images
         run: sudo bash scripts/build-all.sh
 
       - name: Write release notes
         run: |
+          source config.env
           cat > dist/RELEASE_NOTES.md <<'EOF'
           ## dArkOS RK2023 → PowKiddy X35H / X35S
 
-          Based on [dArkOS ${DARKOS_RELEASE}](https://github.com/christianhaitian/dArkOS/releases/tag/${DARKOS_RELEASE}) RK2023 image.
+          Original X35H / X35S port and image builder by kk (AveyondFly). [Upstream darkos_x35](https://github.com/AveyondFly/darkos_x35)
+
+          RK2023 base image by christianhaitian. [dArkOS ${DARKOS_RELEASE}](https://github.com/christianhaitian/dArkOS/releases/tag/${DARKOS_RELEASE})
 
           ### Changes
           - Custom RK3566 U-Boot (`RK3566-Specific_uboot.bin`)
           - Custom kernel (`Image`)
           - Device tree for X35H or X35S
+          - Matching kernel modules installed into the root filesystem
 
           ### Flash
-          1. Download all `.7z.00x` parts for your variant (x35h or x35s).
+          1. Download all `.7z.00x` parts for your variant (X35H or X35S).
           2. Extract with 7-Zip (open `.001`).
-          3. Write the `.img` to SD card (Rufus, balenaEtcher, `dd`, etc.).
+          3. Write the `.img` to an SD card (Rufus, balenaEtcher, `dd`, etc.).
 
           ### Variants
           | Device | Archive prefix |
           | --- | --- |
-          | X35H (horizontal) | `dArkOS_RK2023_X35H_*` |
-          | X35S (vertical) | `dArkOS_RK2023_X35S_*` |
+          | X35H (horizontal) | `dArkOS_X35H_*` |
+          | X35S (vertical) | `dArkOS_X35S_*` |
           EOF
-          sed -i "s/\${DARKOS_RELEASE}/${{ vars.DARKOS_RELEASE || 'v06072026' }}/g" dist/RELEASE_NOTES.md
+
+          sed -i "s/\${DARKOS_RELEASE}/${DARKOS_RELEASE}/g" dist/RELEASE_NOTES.md
 
       - name: List build outputs
         run: |
           echo "=== dist/ contents ==="
           ls -lh dist/ || true
+
           echo "=== 7z split parts ==="
           ls -lh dist/*.7z.* 2>/dev/null || echo "(no .7z.* files found)"
+
           if ls dist/*.img >/dev/null 2>&1; then
             echo "::warning::Raw .img still present in dist/ — compress step may have been skipped"
             ls -lh dist/*.img
@@ -76,7 +93,7 @@ jobs:
           name: darkos-x35h-7z
           path: dist/*X35H*.7z.*
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 1
 
       - name: Upload X35S artifact
         uses: actions/upload-artifact@v4
@@ -84,14 +101,14 @@ jobs:
           name: darkos-x35s-7z
           path: dist/*X35S*.7z.*
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 1
 
       - name: Upload release notes
         uses: actions/upload-artifact@v4
         with:
           name: release-notes
           path: dist/RELEASE_NOTES.md
-          retention-days: 7
+          retention-days: 1
 
       - name: Create GitHub Release
         if: startsWith(github.ref, 'refs/tags/')
@@ -104,17 +121,3 @@ jobs:
           prerelease: ${{ contains(github.ref_name, '-rc') || contains(github.ref_name, '-beta') }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Upload to Baidu Netdisk
-        if: startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && github.event.inputs.upload_baidu)
-        env:
-          BDUSS: ${{ secrets.BDUSS }}
-          STOKEN: ${{ secrets.STOKEN }}
-          BAIDU_REMOTE_DIR: ${{ vars.BAIDU_REMOTE_DIR || '/Apps/dArkOS-X35/' }}
-          BAIDU_TZ: Asia/Shanghai
-        run: |
-          if [[ -z "${BDUSS}" || -z "${STOKEN}" ]]; then
-            echo "::notice::Baidu upload skipped — set repository secrets BDUSS and STOKEN to enable."
-            exit 0
-          fi
-          bash scripts/upload-baidu.sh
