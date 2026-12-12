@@ -150,7 +150,8 @@ install_kernel_modules() {
   local root_mnt="$1"
   local archive="${REPO_ROOT}/${KERNEL_MODULES_ARCHIVE}"
   local build_info="${REPO_ROOT}/${KERNEL_BUILD_INFO}"
-  local release
+  local firmware_package="${REPO_ROOT}/${REALTEK_FIRMWARE_PACKAGE}"
+  local release driver
 
   release="$(sed -n 's/^Kernel release: //p' "${build_info}" | tr -d '\r')"
   [[ "${release}" =~ ^[A-Za-z0-9._+-]+$ ]] || {
@@ -166,12 +167,24 @@ install_kernel_modules() {
     echo "Error: module archive does not contain ${release}/modules.dep" >&2
     exit 1
   }
-  [[ -s "${root_mnt}/lib/modules/${release}/kernel/drivers/net/wireless/rockchip_wlan/rtl8188eu/8188eu.ko" ]] || {
-    echo "Error: required RTL8188EUS module is missing from ${release}" >&2
-    exit 1
-  }
+  for driver in rockchip_wlan/rtl8188eu/8188eu.ko \
+      realtek/rtlwifi/rtl8192cu/rtl8192cu.ko \
+      realtek/rtw88/rtw88_8812au.ko realtek/rtw88/rtw88_8821cu.ko; do
+    [[ -s "${root_mnt}/lib/modules/${release}/kernel/drivers/net/wireless/${driver}" ]] || {
+      echo "Error: required Wi-Fi module ${driver} is missing from ${release}" >&2
+      exit 1
+    }
+  done
   depmod -b "${root_mnt}" "${release}"
-  echo "[mod] installing RTL8188EUS firmware"
+
+  if [[ "$(dpkg-deb -f "${firmware_package}" Package)" != firmware-realtek ||
+        "$(dpkg-deb -f "${firmware_package}" Version)" != "${REALTEK_FIRMWARE_VERSION}" ||
+        "$(dpkg-deb -f "${firmware_package}" Architecture)" != all ]]; then
+    echo "Error: unexpected firmware package metadata in ${firmware_package}" >&2
+    exit 1
+  fi
+  echo "[mod] extracting Debian Realtek firmware ${REALTEK_FIRMWARE_VERSION}"
+  dpkg-deb --extract "${firmware_package}" "${root_mnt}"
   install -D -m 0644 "${REPO_ROOT}/${KERNEL_WIFI_FIRMWARE}" \
     "${root_mnt}/lib/firmware/rtlwifi/rtl8188eufw.bin"
   install -D -m 0644 "${REPO_ROOT}/${KERNEL_WIFI_FIRMWARE_LICENCE}" \
@@ -300,7 +313,9 @@ main() {
   local firmware_path="${REPO_ROOT}/${KERNEL_WIFI_FIRMWARE}"
   local firmware_licence_path="${REPO_ROOT}/${KERNEL_WIFI_FIRMWARE_LICENCE}"
 
-  for f in "${uboot_path}" "${kernel_path}" "${dtb_path}" "${modules_path}" "${build_info_path}" "${firmware_path}" "${firmware_licence_path}"; do
+  for f in "${uboot_path}" "${kernel_path}" "${dtb_path}" "${modules_path}" \
+      "${build_info_path}" "${firmware_path}" "${firmware_licence_path}" \
+      "${REPO_ROOT}/${REALTEK_FIRMWARE_PACKAGE}"; do
     [[ -f "${f}" ]] || {
       echo "Error: missing mod asset: ${f}" >&2
       exit 1

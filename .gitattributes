@@ -34,3 +34,4 @@
 *.tar binary
 *.img binary
 *.iso binary
+*.deb binary

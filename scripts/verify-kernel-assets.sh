@@ -20,11 +20,23 @@ for variant in X35H X35S; do
   install_kernel_modules "${stage}"
   apply_rootfs_overlay "${stage}"
   verify_rootfs_overlay "${stage}"
-  module="${stage}/lib/modules/${release}/kernel/drivers/net/wireless/rockchip_wlan/rtl8188eu/8188eu.ko"
-  [[ "$(modinfo -F name "${module}")" == 8188eu ]]
-  [[ "$(modinfo -F vermagic "${module}")" == "${release} "* ]]
-  modinfo -F alias "${module}" | grep -F 'usb:v0BDAp8179' > /dev/null
+  while read -r module product; do
+    [[ "$(modinfo -b "${stage}" -k "${release}" -F vermagic "${module}")" == "${release} "* ]]
+    modinfo -b "${stage}" -k "${release}" -F alias "${module}" |
+      grep -F "usb:v0BDAp${product}" > /dev/null
+    modprobe -d "${stage}" -S "${release}" --show-depends "${module}" > /dev/null
+  done <<'MODULES'
+8188eu 8179
+8188eu 0179
+rtl8192cu 8176
+rtw88_8812au 8812
+rtw88_8821cu C811
+MODULES
+  for blob in rtlwifi/rtl8192cufw.bin rtw88/rtw8812a_fw.bin rtw88/rtw8821c_fw.bin; do
+    test -s "${stage}/lib/firmware/${blob}"
+  done
   cmp "${KERNEL_WIFI_FIRMWARE}" "${stage}/lib/firmware/rtlwifi/rtl8188eufw.bin"
   cmp "${KERNEL_WIFI_FIRMWARE_LICENCE}" "${stage}/usr/share/licenses/rtl8188eus/LICENCE.rtlwifi-firmware.txt"
-  echo "Verified ${variant}: matching 8188eu module, USB alias, firmware, licence, and rootfs overlay"
+  test -s "${stage}/usr/share/doc/firmware-realtek/copyright"
+  echo "Verified ${variant}: Wi-Fi module versions, USB aliases, dependencies, firmware, and rootfs overlay"
 done

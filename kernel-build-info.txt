@@ -1,4 +1,6 @@
-Commit: 44d996c4ff1ada5a75fe2ff914094feffb01858b
+Commit: 12d6f2b80f30084da447dedec4654fd074fbd455
 Kernel release: 5.10.226-x35
-Extra Wi-Fi: rtl8188eu
-aarch64-linux-gnu-gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0
+Extra Wi-Fi: none
+Default Wi-Fi: RTL8188EU/ETV, RTL8192CU, RTL8812AU, RTL8821CU (modules)
+Firmware package: firmware-realtek 20261019-1 (architecture all)
+aarch64-linux-gnu-gcc (Ubuntu 11.4.0-1ubuntu1~22.04.4) 11.4.0
