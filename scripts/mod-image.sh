@@ -166,7 +166,18 @@ install_kernel_modules() {
     echo "Error: module archive does not contain ${release}/modules.dep" >&2
     exit 1
   }
+  [[ -s "${root_mnt}/lib/modules/${release}/kernel/drivers/net/wireless/rockchip_wlan/rtl8188eu/8188eu.ko" ]] || {
+    echo "Error: required RTL8188EUS module is missing from ${release}" >&2
+    exit 1
+  }
   depmod -b "${root_mnt}" "${release}"
+  echo "[mod] installing RTL8188EUS firmware"
+  install -D -m 0644 "${REPO_ROOT}/${KERNEL_WIFI_FIRMWARE}" \
+    "${root_mnt}/lib/firmware/rtlwifi/rtl8188eufw.bin"
+  install -D -m 0644 "${REPO_ROOT}/${KERNEL_WIFI_FIRMWARE_LICENCE}" \
+    "${root_mnt}/usr/share/licenses/rtl8188eus/LICENCE.rtlwifi-firmware.txt"
+  install -D -m 0644 "${REPO_ROOT}/firmware/SOURCE.txt" \
+    "${root_mnt}/usr/share/doc/rtl8188eus/SOURCE.txt"
   mkdir -p "${root_mnt}/usr/share/darkos"
   cp -f "${build_info}" "${root_mnt}/usr/share/darkos/kernel-build-info.txt"
 }
@@ -286,8 +297,10 @@ main() {
   local dtb_path="${REPO_ROOT}/${VARIANT_DTB}"
   local modules_path="${REPO_ROOT}/${KERNEL_MODULES_ARCHIVE}"
   local build_info_path="${REPO_ROOT}/${KERNEL_BUILD_INFO}"
+  local firmware_path="${REPO_ROOT}/${KERNEL_WIFI_FIRMWARE}"
+  local firmware_licence_path="${REPO_ROOT}/${KERNEL_WIFI_FIRMWARE_LICENCE}"
 
-  for f in "${uboot_path}" "${kernel_path}" "${dtb_path}" "${modules_path}" "${build_info_path}"; do
+  for f in "${uboot_path}" "${kernel_path}" "${dtb_path}" "${modules_path}" "${build_info_path}" "${firmware_path}" "${firmware_licence_path}"; do
     [[ -f "${f}" ]] || {
       echo "Error: missing mod asset: ${f}" >&2
       exit 1
@@ -379,4 +392,6 @@ main() {
   echo "[mod] done: ${output}"
 }
 
-main "$@"
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi

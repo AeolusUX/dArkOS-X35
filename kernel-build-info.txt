@@ -1,4 +1,4 @@
 Commit: 44d996c4ff1ada5a75fe2ff914094feffb01858b
 Kernel release: 5.10.226-x35
-Extra Wi-Fi: none
+Extra Wi-Fi: rtl8188eu
 aarch64-linux-gnu-gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0

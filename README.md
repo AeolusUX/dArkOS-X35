@@ -11,6 +11,14 @@ the asset checksums and installs matching modules
 into the root filesystem. Build artifacts are retained for one day; tagged
 GitHub Release assets are persistent.
 
+RTL8188EUS Wi-Fi support is included in new images by default: the image builder
+installs `8188eu.ko` and `rtlwifi/rtl8188eufw.bin`, including its licence notice.
+TL-WN725N revisions using USB ID `0bda:8179` do not need the manual Ports installer
+on a freshly built card. The firmware assets in `firmware/` are verified by
+`kernel-assets.sha256` alongside the kernel and modules. The **Check X35 kernel
+assets** workflow verifies installation for both variants with Debian's merged
+`/usr` layout, without downloading the full base image.
+
 ## Modifications
 
 | Component | File | Description |
@@ -18,6 +26,7 @@ GitHub Release assets are persistent.
 | U-Boot | `RK3566-Specific_uboot.bin` | Written to sector 64 of the image (same as `flash-uboot.sh`) |
 | Kernel | `Image` | Replaces `/Image` in the boot partition |
 | Kernel modules | `modules.tar.gz` | Installs matching `/lib/modules/<release>` into the root filesystem |
+| Wi-Fi firmware | `firmware/rtlwifi/rtl8188eufw.bin` | Installs the RTL8188EUS firmware into `/lib/firmware/rtlwifi/` |
 | DTB | `rk3566-powkiddy-x35h.dtb` / `rk3566-powkiddy-x35s.dtb` | Copied to the root of the boot partition |
 | extlinux | `overlay/extlinux/*.extlinux.conf` | Entire file replaced; three changes to `APPEND` compared with upstream (see below) |
 | rootfs | `overlay/rootfs/` | s2idle, device identification, audio, and emulator restore scripts (see below) |
